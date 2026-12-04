@@ -1,0 +1,11 @@
+# Development status
+
+LinuxCore X is a working, locally packaged Windows workstation (`LinuxCoreX.exe` + `linuxcore.exe` + per-user `LinuxCoreX-Setup-x64.exe`) centered on a built-in multi-tab, split-pane ConPTY Linux terminal.
+
+Implemented and verified components:
+- Built-in ConPTY terminal (`desktop/TerminalControl.cs`, `desktop/TerminalHost.cs`): Auto-starts a genuine Linux login shell on launch (without blocking on pending WSL first-run OOBE), supports multiple tabs, side-by-side split panes, full VT/ANSI & alternate screen (`vim`, `nano`, `htop`, `top`, `less`), 16/256/TrueColor, scrollback, resize (`ResizePseudoConsole`), `Ctrl+C`/`Ctrl+D`/`Ctrl+Z`/`Tab`/arrows, copy/paste, drag-and-drop paths, and reliable external pop-out.
+- Rust host adapter (`src/main.rs`, `src/distribution.rs`, `src/profile.rs`, `src/vm.rs`): WSL 2 execution & lifecycle (`install` with `--location`, `move`, `backup`, `restore`, `clone`, `remove`, `stop`, `shutdown`, `default`, `sparse`, `compact`, `resize`, `mount-vhd`), `.wslconfig` Eco/Balanced/Custom profiles with configurable `swapFile`, `@session.args` execution, OpenSSH `ssh`/`sftp`, WHPX QEMU VM (`virtio-balloon`, `serial`/`graphics`/`multimedia`, `127.0.0.1` NAT forwarding, local `<app>\qemu` lookup), and `qemu-img` QCOW2 disk/snapshot/compact tools.
+- Native WinForms workstation (`desktop/*.cs`): 21 workspaces, Quick command bar on diagnostic views, unified single-form dialogs (`FormDialogs.cs`) for VM launch & custom profiles, configurable installation-folder storage (`StorageRoot` -> `data\wsl`, `data\vm`, `data\backups`, `data\sessions`, `tickets.log`) in **Settings** and **Distributions**, dual-pane `FileManager`, upgraded `ScriptPad` (line numbers, theme support, debounced highlighting, `Ctrl+Space` autocomplete, env vars, `chmod +x`), live `Compatibility` dashboard, differentiated `Servers` tools, 10-incident `PracticeLab` with SLA timer and RCA logging, and SHA-512 verified Debian QCOW2 downloader.
+- Per-user Inno Setup installer (`packaging/LinuxCoreX.iss`, `packaging/setup-wizard.iss`) with host WMI hardware/WSL preflight wizard.
+
+See `TEST_RESULTS.md`, `BENCHMARKS.md`, and `KNOWN_ISSUES.md` for measured evidence and remaining interactive hardware checks.

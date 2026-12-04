@@ -1,0 +1,49 @@
+name: Release Windows Installer and Portable Build
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag for this commit (e.g. v0.1.0)
+        required: true
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Ensure Inno Setup 6
+        shell: powershell
+        run: |
+          $iscc = @((Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),(Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (!$iscc) { choco install innosetup -y --no-progress }
+      - name: Verify, build, and test release package
+        shell: powershell
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          $tag = if ($env:INPUT_TAG) { $env:INPUT_TAG } else { $env:RELEASE_TAG }
+          if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected vMAJOR.MINOR.PATCH' }
+          $commit = git rev-list -n 1 "refs/tags/$tag"
+          if ($LASTEXITCODE -or $commit -ne (git rev-parse HEAD)) { throw 'Tag must point to this commit' }
+          ./scripts/audit.ps1
+          ./scripts/build.ps1 -Installer
+          ./scripts/test.ps1
+      - name: Publish GitHub Release
+        shell: powershell
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = if ($env:INPUT_TAG) { $env:INPUT_TAG } else { $env:RELEASE_TAG }
+          gh release create $tag --verify-tag --title "LinuxCore X $tag" --generate-notes dist/LinuxCoreX-Setup-x64.exe dist/LinuxCoreX-portable-x64.zip dist/SHA256SUMS

@@ -1,0 +1,38 @@
+name: Windows build and verification
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check dependency inventory and licenses
+        shell: powershell
+        run: ./scripts/audit.ps1
+      - name: Format and lint
+        shell: pwsh
+        run: |
+          cargo fmt --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --locked --all-targets -- -D warnings
+      - name: Ensure Inno Setup 6
+        shell: powershell
+        run: |
+          $iscc = @((Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),(Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (!$iscc) { choco install innosetup -y --no-progress }
+      - name: Build portable application and installer
+        shell: powershell
+        run: ./scripts/build.ps1 -Installer
+      - name: Unit and desktop smoke tests
+        shell: powershell
+        run: ./scripts/test.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: LinuxCoreX-windows-x64
+          path: |
+            dist/LinuxCoreX-portable-x64.zip
+            dist/LinuxCoreX-Setup-x64.exe
+            dist/SHA256SUMS

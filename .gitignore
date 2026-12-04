@@ -1,0 +1,14 @@
+/target/
+/dist/
+/.work/
+*.user
+*.pfx
+*.pem
+*.key
+*.env
+*.vhd*
+*.qcow*
+*.iso
+*.tar
+*.log
+.vs/
