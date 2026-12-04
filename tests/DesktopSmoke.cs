@@ -71,6 +71,8 @@ internal static class DesktopSmoke {
                 Check(output.Text.Contains("NumberOfCores    ")&&output.Text.Contains("TotalPhysicalMemory    "),"live Windows inventory");
                 using(var editor=new ScriptPad("test",true)){editor.ShowInTaskbar=false;editor.Left=-15000;editor.Show();Application.DoEvents();Check(Find<RichTextBox>(editor,x=>true)!=null,"script editor with gutter");editor.Close();}
                 using(var lab=new PracticeLab("test","",true)){lab.ShowInTaskbar=false;lab.Left=-15000;lab.Show();Application.DoEvents();var inc=Find<ListBox>(lab,x=>true);Check(inc!=null && inc.Items.Count==10,"practice lab incidents");lab.Close();}
+                output.Text=Platform.DecodeOutput(System.Text.Encoding.Unicode.GetBytes("Invalid option"))+"\r\n"+Platform.DecodeOutput(System.Text.Encoding.UTF8.GetBytes("Bad\0Line"))+"\r\nExit code 1";
+                Check(output.Text.Contains("Invalid option")&&output.Text.Contains("BadLine")&&output.Text.Contains("Exit code 1"),"utf16 rich-text decode");
                 f.Close();
             }return 0;
         }catch(Exception ex){Console.Error.WriteLine(ex);return 1;}

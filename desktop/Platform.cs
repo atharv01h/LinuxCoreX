@@ -77,18 +77,42 @@ namespace CoreX {
         public static ProcessStartInfo StartInfo(string exe, IEnumerable<string> args) {
             return new ProcessStartInfo(exe, Join(args)) {UseShellExecute=false, WorkingDirectory=AppDomain.CurrentDomain.BaseDirectory};
         }
-        static async Task<string> ReadBounded(StreamReader reader) {
-            const int limit = 1024 * 1024;
-            var result = new StringBuilder();
-            var buf = new char[4096];
-            bool clipped = false;
-            int n;
-            while ((n = await reader.ReadAsync(buf,0,buf.Length).ConfigureAwait(false)) != 0) {
-                int take = Math.Min(n,limit-result.Length);
-                result.Append(buf,0,take);
-                if (take<n) clipped=true;
+        static async Task<byte[]> ReadBytesBounded(Stream stream, bool[] clipped) {
+            const int limit = 2 * 1024 * 1024;
+            using (var ms = new MemoryStream()) {
+                var buf = new byte[4096];
+                int n;
+                while ((n = await stream.ReadAsync(buf, 0, buf.Length).ConfigureAwait(false)) != 0) {
+                    int room = limit - (int)ms.Length;
+                    if (room > 0) ms.Write(buf, 0, Math.Min(n, room));
+                    if (n > room) clipped[0] = true;
+                }
+                return ms.ToArray();
             }
-            return result.ToString() + (clipped ? "\r\n[Display limited to 1 MiB]" : "");
+        }
+        public static string DecodeOutput(byte[] bytes) {
+            if (bytes == null || bytes.Length == 0) return "";
+            bool hasLeBom = bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE;
+            bool hasBeBom = bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF;
+            bool looksLe = hasLeBom;
+            if (!hasBeBom && !looksLe) {
+                int pairs = Math.Min(bytes.Length / 2, 32);
+                int oddNuls = 0;
+                for (int i = 0; i < pairs; i++) {
+                    if (bytes[i * 2] != 0 && bytes[i * 2 + 1] == 0) oddNuls++;
+                }
+                looksLe = pairs >= 2 && oddNuls * 2 >= pairs;
+            }
+            string text;
+            if (hasBeBom) text = Encoding.BigEndianUnicode.GetString(bytes, 2, (bytes.Length - 2) & ~1);
+            else if (looksLe) {
+                int start = hasLeBom ? 2 : 0;
+                text = Encoding.Unicode.GetString(bytes, start, (bytes.Length - start) & ~1);
+            } else {
+                int start = (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) ? 3 : 0;
+                text = Encoding.UTF8.GetString(bytes, start, bytes.Length - start);
+            }
+            return text.TrimStart('\uFEFF').Replace("\0", "");
         }
         public static Task<Report> Capture(params string[] args) {
             return CaptureExe(Core, args);
@@ -96,20 +120,23 @@ namespace CoreX {
         public static async Task<Report> CaptureExe(string exe, params string[] args) {
             var start=StartInfo(exe,args);
             start.RedirectStandardOutput=true; start.RedirectStandardError=true;
-            start.StandardOutputEncoding=Encoding.UTF8; start.StandardErrorEncoding=Encoding.UTF8;
             start.CreateNoWindow=true;
             bool longOp = args.Length > 0 && (args[0] == "install" || args[0] == "move" || args[0] == "backup" || args[0] == "restore" || args[0] == "clone" || args[0] == "compact" || args[0] == "vm-compact");
             int timeoutMs = longOp ? 600000 : 30000;
             using (var proc=Process.Start(start)) {
-                var output=ReadBounded(proc.StandardOutput);
-                var error=ReadBounded(proc.StandardError);
+                var outClip = new bool[1];
+                var errClip = new bool[1];
+                var output = ReadBytesBounded(proc.StandardOutput.BaseStream, outClip);
+                var error = ReadBytesBounded(proc.StandardError.BaseStream, errClip);
                 var all = Task.WhenAll(output,error);
                 if (await Task.WhenAny(all, Task.Delay(timeoutMs)).ConfigureAwait(false) != all) {
                     try { if (!proc.HasExited) proc.Kill(); } catch {}
                     return new Report { Code = -1, Output = "", Error = "Command timed out after " + (timeoutMs / 1000) + " s." };
                 }
                 proc.WaitForExit();
-                return new Report {Code=proc.ExitCode,Output=output.Result,Error=error.Result};
+                string outText = DecodeOutput(output.Result) + (outClip[0] ? "\r\n[Display limited to 2 MiB]" : "");
+                string errText = DecodeOutput(error.Result) + (errClip[0] ? "\r\n[Display limited to 2 MiB]" : "");
+                return new Report {Code=proc.ExitCode,Output=outText,Error=errText};
             }
         }
         public static Action<string, string[]> TerminalLauncher;

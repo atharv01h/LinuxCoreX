@@ -34,6 +34,24 @@ fn run(program: &Path, args: &[String]) -> Result<i32> {
         .map_err(|e| format!("Cannot launch {}: {e}", program.display()))
 }
 
+fn run_text(program: &Path, args: &[String]) -> Result<i32> {
+    use std::io::Write;
+    let o = Command::new(program)
+        .args(args)
+        .env("WSL_UTF8", "1")
+        .output()
+        .map_err(|e| format!("Cannot launch {}: {e}", program.display()))?;
+    let out = decode(&o.stdout);
+    let err = decode(&o.stderr);
+    if !out.is_empty() {
+        let _ = io::stdout().write_all(out.as_bytes());
+    }
+    if !err.is_empty() {
+        let _ = io::stderr().write_all(err.as_bytes());
+    }
+    Ok(o.status.code().unwrap_or(1))
+}
+
 fn strings(parts: &[&str]) -> Vec<String> {
     parts.iter().map(|s| s.to_string()).collect()
 }
@@ -90,8 +108,11 @@ fn validate_vhd(path: &str) -> Result<&str> {
 }
 
 fn decode(bytes: &[u8]) -> String {
-    if bytes.starts_with(&[0xff, 0xfe])
-        || bytes.as_chunks::<2>().0.iter().take(32).any(|p| p[1] == 0)
+    let sample = bytes.as_chunks::<2>().0.iter().take(32);
+    let pairs = sample.clone().count();
+    let odd_nuls = sample.filter(|p| p[0] != 0 && p[1] == 0).count();
+    let text = if bytes.starts_with(&[0xff, 0xfe])
+        || (!bytes.starts_with(&[0xfe, 0xff]) && pairs >= 2 && odd_nuls * 2 >= pairs)
     {
         let units: Vec<_> = bytes
             .as_chunks::<2>()
@@ -100,13 +121,10 @@ fn decode(bytes: &[u8]) -> String {
             .map(|p| u16::from_le_bytes([p[0], p[1]]))
             .collect();
         String::from_utf16_lossy(&units)
-            .trim_start_matches('\u{feff}')
-            .into()
     } else {
-        String::from_utf8_lossy(bytes)
-            .trim_start_matches('\u{feff}')
-            .into()
-    }
+        String::from_utf8_lossy(bytes).into_owned()
+    };
+    text.trim_start_matches('\u{feff}').replace('\0', "")
 }
 
 fn version_in_table(raw: &str, distro: &str) -> Option<u8> {
@@ -167,9 +185,9 @@ fn dispatch(args: &[String]) -> Result<i32> {
     let sys = windows_dir()?;
     let wsl = sys.join("wsl.exe");
     match a.as_slice() {
-        ["status"] => run(&wsl, &strings(&["--version"])),
-        ["list"] => run(&wsl, &strings(&["--list", "--verbose"])),
-        ["catalog"] => run(&wsl, &strings(&["--list", "--online"])),
+        ["status"] => run_text(&wsl, &strings(&["--version"])),
+        ["list"] => run_text(&wsl, &strings(&["--list", "--verbose"])),
+        ["catalog"] => run_text(&wsl, &strings(&["--list", "--online"])),
         ["install", d] => run(
             &wsl,
             &strings(&["--install", "-d", name(d)?, "--version", "2", "--no-launch"]),
@@ -203,20 +221,20 @@ fn dispatch(args: &[String]) -> Result<i32> {
         ["clone", source, new, folder] => distribution::clone_guest(&wsl, source, new, folder),
         ["remove", d, confirmation] if d == confirmation => {
             require_guest(&wsl, d)?;
-            run(&wsl, &strings(&["--unregister", d]))
+            run_text(&wsl, &strings(&["--unregister", d]))
         }
         ["stop", d] => {
             require_guest(&wsl, d)?;
-            run(&wsl, &strings(&["--terminate", d]))
+            run_text(&wsl, &strings(&["--terminate", d]))
         }
-        ["shutdown"] => run(&wsl, &strings(&["--shutdown"])),
+        ["shutdown"] => run_text(&wsl, &strings(&["--shutdown"])),
         ["default", d] => {
             require_guest(&wsl, d)?;
-            run(&wsl, &strings(&["--set-default", d]))
+            run_text(&wsl, &strings(&["--set-default", d]))
         }
         ["sparse", d, mode @ ("true" | "false")] => {
             require_guest(&wsl, d)?;
-            run(&wsl, &strings(&["--manage", d, "--set-sparse", mode]))
+            run_text(&wsl, &strings(&["--manage", d, "--set-sparse", mode]))
         }
         ["compact", d] => {
             require_guest(&wsl, d)?;
@@ -229,9 +247,9 @@ fn dispatch(args: &[String]) -> Result<i32> {
                 &strings(&["--manage", d, "--resize", validate_disk_size(size)?]),
             )
         }
-        ["mount-vhd", path] => run(&wsl, &strings(&["--mount", validate_vhd(path)?, "--vhd"])),
-        ["unmount-vhd"] => run(&wsl, &strings(&["--unmount"])),
-        ["unmount-vhd", path] => run(&wsl, &strings(&["--unmount", path])),
+        ["mount-vhd", path] => run_text(&wsl, &strings(&["--mount", validate_vhd(path)?, "--vhd"])),
+        ["unmount-vhd"] => run_text(&wsl, &strings(&["--unmount"])),
+        ["unmount-vhd", path] => run_text(&wsl, &strings(&["--unmount", path])),
         ["shell", d] | ["exec", d, ..] | ["root", d] => {
             require_guest(&wsl, d)?;
             let mut cmd = strings(&["--distribution", d, "--cd", "~"]);
@@ -252,7 +270,7 @@ fn dispatch(args: &[String]) -> Result<i32> {
             if u.is_empty() || u.starts_with('-') {
                 return Err("Enter a Linux username.".into());
             }
-            run(&wsl, &strings(&["--manage", d, "--set-default-user", u]))
+            run_text(&wsl, &strings(&["--manage", d, "--set-default-user", u]))
         }
         ["ssh", target] | ["sftp", target] | ["ssh", target, _] | ["sftp", target, _] => {
             validate_ssh(target)?;
@@ -331,6 +349,8 @@ mod tests {
     fn unicode_output() {
         let s = "* Débian   Stopped   2\r\n";
         assert_eq!(decode(s.as_bytes()), s);
+        assert_eq!(decode(b"I\0n\0v\0a\0l\0i\0d\0\r\0\n\0"), "Invalid\r\n");
+        assert_eq!(decode(b"Bad\0Line"), "BadLine");
         assert_eq!(
             decode(
                 &s.encode_utf16()
