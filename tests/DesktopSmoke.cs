@@ -23,6 +23,10 @@ internal static class DesktopSmoke {
                 var nav=Find<ListBox>(f,x=>true);var output=Find<RichTextBox>(f,x=>true);var guests=Find<ComboBox>(f,x=>true);
                 Check(nav.Items.Count>=21,"workspace navigation");
                 for(int i=0;i<nav.Items.Count;i++){nav.SelectedIndex=i;Application.DoEvents();Check(Find<Button>(f,x=>x.Text!="Refresh"&&x.Text!="Theme")!=null,nav.SelectedItem+" actions");}
+                nav.SelectedItem="Distributions";Application.DoEvents();
+                Check(Find<Button>(f,b=>b.Text=="Auto-setup environment")!=null,"auto-setup action");
+                Check(typeof(Workstation).Assembly.GetManifestResourceStream("bootstrap.sh")!=null,"bootstrap script resource");
+                Check(!String.IsNullOrEmpty(Platform.WmiValue("SELECT HypervisorPresent FROM Win32_ComputerSystem","HypervisorPresent")),"wmi hypervisor query");
                 nav.SelectedItem="Settings";Find<Button>(f,b=>b.Text=="WSL version").PerformClick();WaitFor(f,()=>nav.Enabled);
                 Check(output.Text.Contains("Exit code")||output.Text.Contains("Cannot launch"),"backend result displayed");
                 Find<Button>(f,b=>b.Text=="Storage locations").PerformClick();

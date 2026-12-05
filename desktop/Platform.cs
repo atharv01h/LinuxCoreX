@@ -47,9 +47,13 @@ namespace CoreX {
         public static string WslDir { get { return Path.Combine(StorageRoot, "wsl"); } }
         public static string VmDir { get { return Path.Combine(StorageRoot, "vm"); } }
         public static string BackupDir { get { return Path.Combine(StorageRoot, "backups"); } }
+        public static void EnsureStorageDirs(string root = null) {
+            string path = root ?? StorageRoot;
+            foreach (string sub in new[] { "", "wsl", "vm", "backups", "sessions" }) Directory.CreateDirectory(String.IsNullOrEmpty(sub) ? path : Path.Combine(path, sub));
+        }
         public static void SetStorageRoot(string path) {
             if (String.IsNullOrWhiteSpace(path) || !Path.IsPathRooted(path)) throw new InvalidOperationException("Choose an absolute storage folder.");
-            foreach (string sub in new[] { "", "wsl", "vm", "backups", "sessions" }) Directory.CreateDirectory(String.IsNullOrEmpty(sub) ? path : Path.Combine(path, sub));
+            EnsureStorageDirs(path);
             using (var key = Registry.CurrentUser.CreateSubKey(@"Software\LinuxCoreX")) key.SetValue("StorageRoot", path);
         }
         public static void ResetStorageRoot() {
@@ -114,15 +118,23 @@ namespace CoreX {
             }
             return text.TrimStart('\uFEFF').Replace("\0", "");
         }
-        public static Task<Report> Capture(params string[] args) {
-            return CaptureExe(Core, args);
+        static int DefaultTimeout(string[] args) {
+            bool longOp = args.Length > 0 && (args[0] == "install" || args[0] == "move" || args[0] == "backup" || args[0] == "restore" || args[0] == "clone" || args[0] == "compact" || args[0] == "vm-compact");
+            return longOp ? 600000 : 30000;
         }
-        public static async Task<Report> CaptureExe(string exe, params string[] args) {
+        public static Task<Report> Capture(params string[] args) {
+            return CaptureExeTimeout(Core, DefaultTimeout(args), PrepareProcessArgs(args));
+        }
+        public static Task<Report> CaptureTimeout(int timeoutMs, params string[] args) {
+            return CaptureExeTimeout(Core, timeoutMs, PrepareProcessArgs(args));
+        }
+        public static Task<Report> CaptureExe(string exe, params string[] args) {
+            return CaptureExeTimeout(exe, DefaultTimeout(args), args);
+        }
+        public static async Task<Report> CaptureExeTimeout(string exe, int timeoutMs, params string[] args) {
             var start=StartInfo(exe,args);
             start.RedirectStandardOutput=true; start.RedirectStandardError=true;
             start.CreateNoWindow=true;
-            bool longOp = args.Length > 0 && (args[0] == "install" || args[0] == "move" || args[0] == "backup" || args[0] == "restore" || args[0] == "clone" || args[0] == "compact" || args[0] == "vm-compact");
-            int timeoutMs = longOp ? 600000 : 30000;
             using (var proc=Process.Start(start)) {
                 var outClip = new bool[1];
                 var errClip = new bool[1];
@@ -137,6 +149,17 @@ namespace CoreX {
                 string outText = DecodeOutput(output.Result) + (outClip[0] ? "\r\n[Display limited to 2 MiB]" : "");
                 string errText = DecodeOutput(error.Result) + (errClip[0] ? "\r\n[Display limited to 2 MiB]" : "");
                 return new Report {Code=proc.ExitCode,Output=outText,Error=errText};
+            }
+        }
+        public static int RunElevated(string exe, string arguments) {
+            var info = new ProcessStartInfo(exe, arguments) {
+                UseShellExecute = true,
+                Verb = "runas",
+                WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory
+            };
+            using (var p = Process.Start(info)) {
+                p.WaitForExit();
+                return p.ExitCode;
             }
         }
         public static Action<string, string[]> TerminalLauncher;
@@ -175,6 +198,15 @@ namespace CoreX {
                 }
             }
             return items;
+        }
+        public static string WmiValue(string query, string field) {
+            try {
+                using (var s = new ManagementObjectSearcher(query))
+                using (var rows = s.Get())
+                    foreach (ManagementObject row in rows) using (row)
+                        return Convert.ToString(row[field]);
+            } catch {}
+            return "Unknown";
         }
         public static string MicrophonePrivacyStatus() {
             using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone")) {

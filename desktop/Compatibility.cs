@@ -6,22 +6,12 @@ using System.Threading.Tasks;
 
 namespace CoreX {
     internal static class Compatibility {
-        static string WmiBool(string query, string field) {
-            try {
-                using (var s = new ManagementObjectSearcher(query))
-                using (var rows = s.Get())
-                    foreach (ManagementObject row in rows) using (row)
-                        return Convert.ToString(row[field]);
-            } catch {}
-            return "Unknown";
-        }
-
         public static async Task<string> ProbeReport(string distro) {
             var sb = new StringBuilder();
             bool hasQemu = File.Exists(Platform.QemuTool("qemu-system-x86_64.exe"));
             bool hasUsbip = File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"usbipd-win\usbipd.exe"));
-            string hv = WmiBool("SELECT HypervisorPresent FROM Win32_ComputerSystem", "HypervisorPresent");
-            string vtx = WmiBool("SELECT VirtualizationFirmwareEnabled FROM Win32_Processor", "VirtualizationFirmwareEnabled");
+            string hv = Platform.WmiValue("SELECT HypervisorPresent FROM Win32_ComputerSystem", "HypervisorPresent");
+            string vtx = Platform.WmiValue("SELECT VirtualizationFirmwareEnabled FROM Win32_Processor", "VirtualizationFirmwareEnabled");
             string mic = Platform.MicrophonePrivacyStatus();
 
             sb.AppendLine("LinuxCore X Compatibility Assessment");

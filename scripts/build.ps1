@@ -10,7 +10,7 @@ try {
     $out=New-Item -Force -ItemType Directory dist/portable
     Copy-Item target/release/linuxcore.exe $stage
     $csc=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-    $resources=@('practice','capabilities','play-tone','test-mic','install-package') | ForEach-Object {"/resource:scripts/$_.sh,$_.sh"}
+    $resources=@('practice','capabilities','play-tone','test-mic','install-package','bootstrap') | ForEach-Object {"/resource:scripts/$_.sh,$_.sh"}
     $outputSwitch='/out:'+(Join-Path $stage.FullName 'LinuxCoreX.exe')
     & $csc /nologo /target:winexe /platform:x64 /optimize+ /warnaserror+ /r:System.Management.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll $outputSwitch @resources @(Get-ChildItem desktop/*.cs | ForEach-Object FullName)
     if($LASTEXITCODE){throw 'Desktop compilation failed'}

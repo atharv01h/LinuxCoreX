@@ -8,13 +8,14 @@ using Microsoft.Win32;
 
 namespace CoreX {
     internal sealed partial class Workstation {
-        static string Asset(string name){using(var stream=typeof(Workstation).Assembly.GetManifestResourceStream(name))using(var reader=new StreamReader(stream))return reader.ReadToEnd().Replace("\r\n","\n");}
+        static string Asset(string name){using(var stream=typeof(Workstation).Assembly.GetManifestResourceStream(name))using(var reader=new StreamReader(stream))return reader.ReadToEnd().TrimStart('\uFEFF').Replace("\r\n","\n");}
         void Configure(string page) {
             switch(page) {
             case "Terminal":
                 break;
             case "Distributions":
                 detail.Text="Install from the WSL catalog into your storage folder, manage lifecycle and virtual disks, move, back up, clone, or restore.";
+                Add("Auto-setup environment",()=>AutoSetupEnvironment(false));
                 Add("Installed",()=>Run("list"));Add("Online catalog",()=>Run("catalog"));
                 Add("Install",()=>{var d=Ask("Exact name from the official WSL catalog","Debian");if(!String.IsNullOrEmpty(d)&&Approve("Download and register "+d+" into "+Path.Combine(Platform.WslDir,d)+"?"))Run("install",d,Path.Combine(Platform.WslDir,d));});
                 Add("Move to storage",MoveDistroToStorage);

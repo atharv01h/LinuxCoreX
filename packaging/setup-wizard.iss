@@ -46,17 +46,25 @@ begin
 end;
 
 procedure InitializeWizard();
+var
+  HasGuests, HasStoreWsl: Boolean;
 begin
+  HasGuests := RegisteredGuests() <> 'None registered';
+  HasStoreWsl := FileExists(ExpandConstant('{pf64}\WSL\wsl.exe'));
   HostPage := CreateOutputMsgMemoPage(wpLicense, 'Windows host', 'Hardware and environment discovery', 'Detected on this computer', '');
   EnginePage := CreateInputOptionPage(HostPage.ID, 'Linux execution engine', 'Choose which platform components to install',
     'The workstation can use existing installations. Windows may ask for administrator approval or require a restart when enabling WSL.', False, False);
   EnginePage.Add('Install missing WSL prerequisites through Microsoft');
+  EnginePage.Values[0] := (not HasGuests) and (not HasStoreWsl);
   StorePage := CreateInputOptionPage(EnginePage.ID, 'Linux distribution', 'Choose an optional WSL 2 distribution',
-    'Additional distributions are available through the catalog in the workstation. Only the selected distribution is downloaded.', True, False);
-  StorePage.Add('Use existing environments or choose later');
+    'Additional distributions are available through the catalog or automatic first-launch setup in LinuxCore X.', True, False);
+  StorePage.Add('Use existing environments or let LinuxCore X set up on launch');
   StorePage.Add('Install Debian');
   StorePage.Add('Install Ubuntu');
-  StorePage.SelectedValueIndex := 0;
+  if (not HasGuests) and HasStoreWsl then
+    StorePage.SelectedValueIndex := 1
+  else
+    StorePage.SelectedValueIndex := 0;
 end;
 
 procedure CurPageChanged(CurPageID: Integer);

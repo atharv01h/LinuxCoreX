@@ -95,11 +95,10 @@ Choose either the **Windows Setup Wizard** (recommended) or the **Portable ZIP**
    Get-Content .\SHA256SUMS
    ```
 3. Double-click **`LinuxCoreX-Setup-x64.exe`** (per-user installer — standard user install, no system-wide bloat):
-   - **Step 1 — Windows host discovery:** Setup automatically checks your OS build, CPU, RAM, hypervisor state, GPU, audio devices, and existing WSL distros.
-   - **Step 2 — Pick your install folder:** Point it anywhere you want (for example, `D:\Programs\LinuxCore X` to keep your `C:` drive free).
-   - **Step 3 — Linux execution engine:** Check **"Install missing WSL prerequisites through Microsoft"** if WSL 2 is not installed yet *(Windows may ask for UAC approval and a reboot)*.
-   - **Step 4 — Optional Linux distribution:** Pick **Install Debian**, **Install Ubuntu**, or **Use existing environments or choose later**. Any distribution chosen here installs straight into `<install_dir>\data\wsl\<Distro>` instead of `C:`.
-4. Click **Finish** with **Open LinuxCore X** checked (or launch **LinuxCore X** from the Start Menu).
+   - **Step 1 — Windows host discovery:** Setup checks your OS, CPU, RAM, hypervisor state, GPU, audio, network, and existing WSL distros.
+   - **Step 2 — Pick your install folder:** Choose any drive/folder (for example, `D:\Programs\LinuxCore X` to keep your `C:` drive clean).
+   - **Step 3 — Smart defaults on a brand-new PC:** If no WSL environment is detected, Setup automatically pre-selects missing WSL prerequisites (or pre-selects **Install Debian** if WSL is already ready) so you don't have to guess what to check.
+4. Click **Finish** with **Open LinuxCore X** checked (or run **`LinuxCoreX.exe`** in Portable Mode).
 
 #### Option B — Portable Mode (Zero Install)
 
@@ -109,37 +108,44 @@ Choose either the **Windows Setup Wizard** (recommended) or the **Portable ZIP**
 
 ---
 
-### 3. First-Time Setup Inside the App (5-Minute Walkthrough)
+### 3. Automatic First-Launch Setup (Zero Manual Steps)
 
-Once **LinuxCore X** opens, follow these steps to configure your Linux workspace cleanly:
+When **`LinuxCoreX.exe`** opens on a brand-new PC with **0 WSL 2 distros**, it automatically runs the 5-step setup pipeline (`Distributions -> Auto-setup environment`):
 
-#### Step 1 — Select or Install a Linux Distribution
-- **Already have WSL 2 distros?** Pick your distro from the **`WSL 2`** dropdown at the top bar (click **Refresh** / `F5` after installing a new one).
-- **Installing fresh?** Go to **Distributions** -> click **Online catalog** -> click **Install** (defaults to `Debian`) -> it downloads directly into `<StorageRoot>\wsl\Debian`.
-- **First-time UNIX user prompt?** If a freshly installed distro hasn't completed first-run user setup, click **Distributions -> WSL OOBE user setup** once to set your Linux username and password inside **Terminal**.
+1. **Verifies storage & BIOS virtualization:** Initializes `<install_dir>\data` (`wsl`, `vm`, `backups`, `sessions`) and checks `Intel VT-x` / `AMD-V`.
+2. **Enables WSL 2 prerequisites (only if missing):** Launches `wsl --install --no-distribution` (triggers standard Windows UAC; if Windows needs 1 restart to activate virtualization, Setup pauses cleanly and **resumes automatically** on your next launch after reboot).
+3. **Applies balanced `.wslconfig` memory limits:** Configures `1024 MB` cap + `swapFile` inside `<StorageRoot>\wsl` *(only if you don't already have a `.wslconfig`)*.
+4. **Installs Debian (WSL 2) into `<StorageRoot>\wsl\Debian`:** Keeps your `C:` drive clean automatically.
+5. **Bootstraps essential Linux tools & opens Terminal:** Installs missing utilities (`curl`, `iproute2`, `ping`, `openssl`, `pulseaudio-utils`, `alsa-utils`, `x11-apps`, `podman` + `alpine:3.22` Practice Lab image) and drops you straight into an interactive **Linux Terminal** tab.
 
-#### Step 2 — Keep Your `C:` Drive Clean (Move Existing Distros & Storage)
+*(If you already have WSL 2 + Ubuntu/Debian installed, **LinuxCore X** skips onboarding and opens your shell tab in **77 ms** — and you can still trigger **Auto-setup environment** anytime under **Distributions** to verify tools or relocate storage.)*
+
+<details>
+<summary><strong>Manual Storage Relocation, Resource Tuning & Optional Extras</strong></summary>
+
+#### Keep Your `C:` Drive Clean (Move Existing Distros & Storage)
 LinuxCore X defaults its `StorageRoot` to `<install_dir>\data` (`wsl`, `vm`, `backups`, `sessions`), keeping large virtual disks off `C:`:
 1. Open **Settings** -> click **Storage locations** to see where `wsl`, `vm`, `backups`, and `sessions` currently live.
 2. Click **Set storage folder** to point storage anywhere (e.g. `D:\LinuxData`), or **Use install folder** to reset to `<install_dir>\data`.
 3. Already have Ubuntu or Debian eating space on `C:`? Click **Move distro to storage** (also available under **Distributions**) to safely terminate and relocate its `ext4.vhdx` off `C:`!
 
-#### Step 3 — Cap Memory & Prevent RAM Bloat
+#### Cap Memory & Prevent RAM Bloat
 WSL 2 can grow host `vmmemWSL` memory if unconfigured:
 1. Open **Resources**.
 2. Choose **Eco profile (512M)**, **Balanced (1G)**, or **Custom profile** — LinuxCore X writes your `.wslconfig` (`autoMemoryReclaim=gradual` + routes `swapFile` into your chosen storage folder).
 3. Click **Reclaim RAM (shutdown)** whenever you want WSL to pick up new limits and return unused RAM to Windows.
 
-#### Step 4 — Optional: Set Up Full Linux VMs (QEMU + WHPX)
+</details>
+
+#### Optional: Full Linux VMs (QEMU + WHPX)
 Need custom kernels, `GRUB`, `initramfs`, kernel modules, `LVM`, or instant QCOW2 snapshots?
 1. Install [QEMU for Windows](https://www.qemu.org/download/#windows) (to `C:\Program Files\qemu` or place binaries in `<app>\qemu\`).
 2. Open **Virtual machine** -> click **Download Debian image** (automatically downloads Debian 13 `nocloud-amd64` QCOW2 and verifies its SHA-512 checksum).
 3. Click **Start VM** to choose RAM, vCPUs, networking (`isolated` or `127.0.0.1` NAT forwarding), temporary `-snapshot` or persistent disk, and console mode (`serial` / `graphics` / `multimedia`).
 
-#### Step 5 — Optional: Unlock the 10-Incident Support Engineer Practice Lab
-1. Ensure `podman` is installed in your WSL 2 guest (**Packages -> Install package -> `podman`**).
-2. Open **Practice lab** -> click **Download practice image** (pulls `docker.io/library/alpine:3.22` once).
-3. Click **Open lab console** (or launch individual drills like `permissions`, `symlink`, `log-triage`) — every drill runs offline in a hardened rootless container (`--network=none --read-only --cap-drop=all`).
+#### Optional: 10-Incident Support Engineer Practice Lab
+1. Auto-setup installs `podman` and `alpine:3.22` automatically on Debian/Ubuntu guests (or install `podman` manually under **Packages -> Install package -> `podman`** and click **Practice lab -> Download practice image**).
+2. Click **Open lab console** (or launch individual drills like `permissions`, `symlink`, `log-triage`) — every drill runs offline in a hardened rootless container (`--network=none --read-only --cap-drop=all`).
 
 <details>
 <summary><strong>Troubleshooting First-Time Setup (Click to expand)</strong></summary>

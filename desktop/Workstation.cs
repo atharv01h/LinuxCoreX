@@ -82,7 +82,10 @@ namespace CoreX {
             Platform.TerminalLauncher=(t,a)=>{if(!IsDisposed)BeginInvoke((Action)(()=>SessionWithTitle(t,a)));};
             FormClosed+=(s,e)=>{Platform.TerminalLauncher=null;terminalHost.Dispose();};
             ApplyTheme();FilterPages();Safe(RefreshGuests);
-            Shown+=(s,e)=>{if(guest.SelectedItem!=null) terminalHost.EnsureDefaultShell(DistroOrNull);};
+            Shown+=(s,e)=>{
+                if(guest.SelectedItem!=null) terminalHost.EnsureDefaultShell(DistroOrNull);
+                else if(ShowInTaskbar&&Left>-10000) BeginInvoke((Action)(()=>AutoSetupEnvironment(true)));
+            };
             output.Text="Select an action above, or type a Linux command in Quick command, or switch to Terminal for full interactive shells.";
         }
 
@@ -126,6 +129,11 @@ namespace CoreX {
             string cmd="linuxcore "+Platform.Join(args);
             await ShowResult(cmd,async delegate {return (await Platform.Capture(args)).ToString();});
             if(!IsDisposed && (args[0]=="install"||args[0]=="restore"||args[0]=="clone"||args[0]=="remove"))Safe(RefreshGuests);
+        }
+        void AppendProgress(string line){
+            if(IsDisposed)return;
+            if(InvokeRequired){BeginInvoke((Action)(()=>AppendProgress(line)));return;}
+            output.AppendText("\r\n"+line);output.SelectionStart=output.TextLength;output.ScrollToCaret();
         }
         async Task ShowResult(string cmd,Func<Task<string>> work){
             if(busy)return;busy=true;actions.Enabled=false;nav.Enabled=false;guest.Enabled=false;filter.Enabled=false;

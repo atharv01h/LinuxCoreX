@@ -1,7 +1,7 @@
 [Setup]
 AppId={{F0425C39-7A81-4B82-A846-A8DF6B019290}
 AppName=LinuxCore X
-AppVersion=0.1.0
+AppVersion=0.1.1
 AppPublisher=Atharv Hatwar
 DefaultDirName={localappdata}\Programs\LinuxCore X
 DefaultGroupName=LinuxCore X
