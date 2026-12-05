@@ -2,18 +2,30 @@
 
 # LinuxCore X
 
-**A native, ultra-lightweight Windows 11 workstation for genuine Linux execution — zero Electron bloat, real kernels, real GUI apps, and full WHPX virtual machines.**
+### **Genuine Linux Kernels on Windows — Zero Electron Bloat, Built-In ConPTY Terminal & WHPX VMs**
 
 Created by **[Atharv Hatwar](https://github.com/atharv01h)**
 
-[![Windows x64](https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D6?style=flat-square&logo=windows)](https://github.com/atharv01h/LinuxCoreX/releases)
-[![Rust Host Adapter](https://img.shields.io/badge/Core-Rust%202024%20(0%20deps)-DEA584?style=flat-square&logo=rust)](src/main.rs)
-[![WinForms UI](https://img.shields.io/badge/UI-Native%20WinForms-512BD4?style=flat-square)](desktop/Workstation.cs)
-[![Memory](https://img.shields.io/badge/UI%20RAM-~35%20MiB-2EA043?style=flat-square)](BENCHMARKS.md)
+[![Windows CI](https://github.com/atharv01h/LinuxCoreX/actions/workflows/windows.yml/badge.svg)](https://github.com/atharv01h/LinuxCoreX/actions/workflows/windows.yml)
+[![Latest Release](https://img.shields.io/github/v/release/atharv01h/LinuxCoreX?style=flat-square&color=2EA043&label=Release)](https://github.com/atharv01h/LinuxCoreX/releases/latest)
+[![Platform](https://img.shields.io/badge/Windows-11%20x64-0078D6?style=flat-square&logo=windows)](https://github.com/atharv01h/LinuxCoreX/releases/latest)
+[![Rust Core](https://img.shields.io/badge/Core-Rust%20(0%20deps)-DEA584?style=flat-square&logo=rust)](src/main.rs)
+[![Native UI](https://img.shields.io/badge/UI-WinForms%20(~35%20MiB)-512BD4?style=flat-square)](BENCHMARKS.md)
 [![Startup](https://img.shields.io/badge/Startup-77%20ms-2EA043?style=flat-square)](BENCHMARKS.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
-[Download Setup (`LinuxCoreX-Setup-x64.exe`)](https://github.com/atharv01h/LinuxCoreX/releases) · [Portable Zip](https://github.com/atharv01h/LinuxCoreX/releases) · [Compatibility Matrix](COMPATIBILITY_MATRIX.md) · [Benchmarks](BENCHMARKS.md)
+[**Download Installer (`.exe`)**](https://github.com/atharv01h/LinuxCoreX/releases/latest) •
+[**Portable ZIP**](https://github.com/atharv01h/LinuxCoreX/releases/latest) •
+[**Installation & Setup Guide**](#installation--setup-guide) •
+[**Screenshots**](#visual-tour) •
+[**21 Workspaces**](#all-21-workspaces--shortcuts) •
+[**Benchmarks**](#verified-benchmarks)
+
+<br />
+
+<img src="docs/screenshots/terminal.png" alt="LinuxCore X Workstation with embedded ConPTY multi-tab terminal" width="94%" />
+
+*Native Windows workstation (`~35 MiB` RAM, `77 ms` cold start) driving real WSL 2 Linux distros, WSLg GUI apps, ConPTY terminals, and hardware-accelerated QEMU VMs.*
 
 </div>
 
@@ -21,75 +33,196 @@ Created by **[Atharv Hatwar](https://github.com/atharv01h)**
 
 ## Why LinuxCore X?
 
-Most desktop wrappers ship a 300+ MB Chromium/Electron runtime or simulate commands. **LinuxCore X** combines a **zero-dependency Rust host adapter (`linuxcore.exe`)** with a **native `.NET` WinForms workstation (`LinuxCoreX.exe`)** (`~35 MiB` working set, `77 ms` startup) to run **authentic Linux kernels** directly on Windows:
+Most Linux desktop tools on Windows either bundle a heavy **300+ MB Chromium/Electron runtime**, simulate fake commands, or dump multi-gigabyte virtual disks silently onto your `C:` drive.
 
-| Capability | LinuxCore X | Typical Web / Electron Wrappers |
-| --- | --- | --- |
-| **Desktop Footprint** | **`~35 MiB` RAM · `77 ms` startup · `0 s` idle CPU** | 250–600 MiB RAM |
-| **Linux Execution** | **Real Linux kernels** (WSL 2 + WHPX QEMU VMs) | Simulated or single-distro shell |
-| **Built-In Terminal** | **Native Windows `CreatePseudoConsole` (ConPTY)** multi-tab & split-pane VT/ANSI emulator | External popup or JS xterm overhead |
-| **Supply Chain** | **Zero external Rust crates** (`Cargo.lock` = 1 package) | Hundreds of transitive npm/cargo deps |
-| **Storage Control** | Keep distros, VM disks, swap & backups **inside your chosen folder** (off `C:`) | Scattered across `%LocalAppData%` |
+**LinuxCore X** pairs a **zero-dependency Rust host adapter** (`linuxcore.exe`) with a **native `.NET` WinForms UI** (`LinuxCoreX.exe`) so you get authentic Linux kernel execution with tiny host overhead:
+
+| Capability | LinuxCore X | Typical Electron / Web UIs | Raw Terminal Alone |
+| :--- | :--- | :--- | :--- |
+| **App Footprint** | **`~35 MiB` RAM • `77 ms` startup • `0 s` idle CPU** | 250–600 MiB RAM | Minimal UI, manual CLI flags |
+| **Linux Execution** | **Real Linux kernels** via WSL 2 + WHPX QEMU VMs | Single wrapper or emulated shell | Manual WSL / QEMU commands |
+| **Built-In Terminal** | **Native Windows ConPTY** (`CreatePseudoConsole`) tabs & split panes | Bundled JS xterm + Node overhead | Separate window hopping |
+| **Storage Control** | Defaults distros, VM disks, swap & backups to **your install folder** (off `C:`) | Hardcoded in `%LocalAppData%` | Manual `.vhdx` exports/imports |
+| **Supply Chain** | **0 external Rust crates** (`Cargo.lock` = 1 package) | Hundreds of transitive npm/cargo crates | Host CLI binaries |
 
 ---
 
-## Screenshots
+## Installation & Setup Guide
 
-### Built-In ConPTY Terminal (Tabs, Split Panes, `vim` / `htop` / `Ctrl+C`, Dark & Light Themes)
-![LinuxCore X Built-In ConPTY Terminal](docs/screenshots/terminal.png)
+### 1. System Requirements
 
-### Dual-Pane Windows <-> Linux File Manager (Drag-and-Drop, `chmod`, Native `ext4` Access)
-![Dual-Pane File Manager](docs/screenshots/file-manager.png)
+| Requirement | Standard Use (WSL 2 + GUI + Terminal) | Optional Full VM Mode (Custom Kernels / GRUB) |
+| :--- | :--- | :--- |
+| **OS** | Windows 11 x64 (`22000+` for setup; Windows 10 `22H2+` x64 portable) | Same |
+| **CPU** | x64 with hardware virtualization (`Intel VT-x` / `AMD-V`) enabled in BIOS | Same + Hypervisor (`WHPX`) enabled |
+| **Runtime Dependencies** | None bundled needed — `.NET Framework 4.x` ships with Windows | [QEMU for Windows](https://www.qemu.org/download/#windows) (`%ProgramFiles%\qemu` or `.\qemu`) |
+| **Optional Extras** | `podman` inside Linux guest (for 10-incident Practice Lab) | [`usbipd-win`](https://github.com/dorssel/usbipd-win) (only for USB passthrough) |
 
-### ScriptPad (Line Numbers, Syntax Highlighting, `Ctrl+Space` Autocomplete, `F5` Run / `F9` Debug)
-![ScriptPad Editor](docs/screenshots/script-editor.png)
+---
 
-### Network Diagnostics & Live Compatibility Matrix
+### 2. Install LinuxCore X
+
+Choose either the **Windows Setup Wizard** (recommended) or the **Portable ZIP** (no installer needed).
+
+#### Option A — Windows Setup Wizard (Recommended)
+
+1. Open the [**Latest Release**](https://github.com/atharv01h/LinuxCoreX/releases/latest) page and download **`LinuxCoreX-Setup-x64.exe`** (and optionally `SHA256SUMS`).
+2. *(Optional but recommended)* Verify the download integrity in PowerShell:
+   ```powershell
+   Get-FileHash .\LinuxCoreX-Setup-x64.exe -Algorithm SHA256
+   Get-Content .\SHA256SUMS
+   ```
+3. Double-click **`LinuxCoreX-Setup-x64.exe`** (per-user installer — standard user install, no system-wide bloat):
+   - **Step 1 — Windows host discovery:** Setup automatically checks your OS build, CPU, RAM, hypervisor state, GPU, audio devices, and existing WSL distros.
+   - **Step 2 — Pick your install folder:** Point it anywhere you want (for example, `D:\Programs\LinuxCore X` to keep your `C:` drive free).
+   - **Step 3 — Linux execution engine:** Check **"Install missing WSL prerequisites through Microsoft"** if WSL 2 is not installed yet *(Windows may ask for UAC approval and a reboot)*.
+   - **Step 4 — Optional Linux distribution:** Pick **Install Debian**, **Install Ubuntu**, or **Use existing environments or choose later**. Any distribution chosen here installs straight into `<install_dir>\data\wsl\<Distro>` instead of `C:`.
+4. Click **Finish** with **Open LinuxCore X** checked (or launch **LinuxCore X** from the Start Menu).
+
+#### Option B — Portable Mode (Zero Install)
+
+1. Download **`LinuxCoreX-portable-x64.zip`** from [**Releases**](https://github.com/atharv01h/LinuxCoreX/releases/latest).
+2. Extract it to any folder (e.g., `D:\LinuxCoreX\`).
+3. Double-click **`LinuxCoreX.exe`**. Runtime storage automatically initializes inside **`.\data\`** next to `LinuxCoreX.exe`.
+
+---
+
+### 3. First-Time Setup Inside the App (5-Minute Walkthrough)
+
+Once **LinuxCore X** opens, follow these steps to configure your Linux workspace cleanly:
+
+#### Step 1 — Select or Install a Linux Distribution
+- **Already have WSL 2 distros?** Pick your distro from the **`WSL 2`** dropdown at the top bar (click **Refresh** / `F5` after installing a new one).
+- **Installing fresh?** Go to **Distributions** -> click **Online catalog** -> click **Install** (defaults to `Debian`) -> it downloads directly into `<StorageRoot>\wsl\Debian`.
+- **First-time UNIX user prompt?** If a freshly installed distro hasn't completed first-run user setup, click **Distributions -> WSL OOBE user setup** once to set your Linux username and password inside **Terminal**.
+
+#### Step 2 — Keep Your `C:` Drive Clean (Move Existing Distros & Storage)
+LinuxCore X defaults its `StorageRoot` to `<install_dir>\data` (`wsl`, `vm`, `backups`, `sessions`), keeping large virtual disks off `C:`:
+1. Open **Settings** -> click **Storage locations** to see where `wsl`, `vm`, `backups`, and `sessions` currently live.
+2. Click **Set storage folder** to point storage anywhere (e.g. `D:\LinuxData`), or **Use install folder** to reset to `<install_dir>\data`.
+3. Already have Ubuntu or Debian eating space on `C:`? Click **Move distro to storage** (also available under **Distributions**) to safely terminate and relocate its `ext4.vhdx` off `C:`!
+
+#### Step 3 — Cap Memory & Prevent RAM Bloat
+WSL 2 can grow host `vmmemWSL` memory if unconfigured:
+1. Open **Resources**.
+2. Choose **Eco profile (512M)**, **Balanced (1G)**, or **Custom profile** — LinuxCore X writes your `.wslconfig` (`autoMemoryReclaim=gradual` + routes `swapFile` into your chosen storage folder).
+3. Click **Reclaim RAM (shutdown)** whenever you want WSL to pick up new limits and return unused RAM to Windows.
+
+#### Step 4 — Optional: Set Up Full Linux VMs (QEMU + WHPX)
+Need custom kernels, `GRUB`, `initramfs`, kernel modules, `LVM`, or instant QCOW2 snapshots?
+1. Install [QEMU for Windows](https://www.qemu.org/download/#windows) (to `C:\Program Files\qemu` or place binaries in `<app>\qemu\`).
+2. Open **Virtual machine** -> click **Download Debian image** (automatically downloads Debian 13 `nocloud-amd64` QCOW2 and verifies its SHA-512 checksum).
+3. Click **Start VM** to choose RAM, vCPUs, networking (`isolated` or `127.0.0.1` NAT forwarding), temporary `-snapshot` or persistent disk, and console mode (`serial` / `graphics` / `multimedia`).
+
+#### Step 5 — Optional: Unlock the 10-Incident Support Engineer Practice Lab
+1. Ensure `podman` is installed in your WSL 2 guest (**Packages -> Install package -> `podman`**).
+2. Open **Practice lab** -> click **Download practice image** (pulls `docker.io/library/alpine:3.22` once).
+3. Click **Open lab console** (or launch individual drills like `permissions`, `symlink`, `log-triage`) — every drill runs offline in a hardened rootless container (`--network=none --read-only --cap-drop=all`).
+
+<details>
+<summary><strong>Troubleshooting First-Time Setup (Click to expand)</strong></summary>
+
+| Symptom | Fix |
+| :--- | :--- |
+| **Setup enabled WSL prerequisites, now distros fail to register** | Restart Windows once so the Virtual Machine Platform & WSL kernel finishes activating, then launch **LinuxCore X -> Distributions -> Install**. |
+| **`HypervisorPresent: False` or `VirtualizationFirmwareEnabled: False`** | Enable **Intel VT-x / SVM (AMD-V)** in your motherboard BIOS/UEFI and ensure Windows "Virtual Machine Platform" feature is enabled. |
+| **`.wslconfig` RAM changes don't show up in `free -h`** | Open **Resources -> Reclaim RAM (shutdown)** (runs `wsl --shutdown` safely) and reopen your Linux tab. |
+| **QEMU / Full VM says `qemu-system-x86_64.exe` not found** | Install QEMU into `%ProgramFiles%\qemu` (or copy QEMU into `<LinuxCoreX>\qemu\`). WSL 2 mode works fine without QEMU. |
+| **Practice Lab says `podman` missing** | Open **Packages -> Install package** -> type `podman` -> then **Practice lab -> Download practice image**. |
+
+</details>
+
+---
+
+## Visual Tour
+
+### Dual-Pane File Manager (`Windows <-> Linux ext4`)
+Browse Windows drives alongside your Linux guest root (`ext4`), copy/upload/download files, create folders, inspect symlink targets, edit `chmod` permissions visually, or jump straight to a shell at the current directory.
+<p align="center">
+  <img src="docs/screenshots/file-manager.png" alt="Dual-pane Windows and Linux File Manager" width="92%" />
+</p>
+
+### ScriptPad IDE (`Line Numbers, Autocomplete & Debug`)
+Multi-tab Linux script editor built right into Windows: syntax highlighting, line-number gutter, `Ctrl+Space` keyword/shebang autocomplete, per-run environment variables, one-click `chmod +x`, **`F5` Run**, and **`F9` Debug (`sh -x`)**.
+<p align="center">
+  <img src="docs/screenshots/script-editor.png" alt="ScriptPad editor with line numbers and autocomplete" width="92%" />
+</p>
+
+### Live Network Diagnostics & Host/Guest Compatibility Advisor
+Inspect real routing tables, sockets (`ss -tunap`), TLS certificates, `nftables`, and bounded `tcpdump` traces alongside a real-time compatibility matrix covering WSLg, PulseAudio, `/dev/dxg` GPU/CUDA, WHPX, and USB/IP.
 <table>
   <tr>
-    <td><img src="docs/screenshots/network.png" alt="Network Diagnostics" /></td>
-    <td><img src="docs/screenshots/compatibility.png" alt="Live Compatibility Dashboard" /></td>
+    <td width="50%">
+      <img src="docs/screenshots/network.png" alt="Linux Network Diagnostics Workspace" />
+      <p align="center"><sub><strong>Network Workspace</strong> — Live addresses, routes, sockets, DNS, TLS &amp; <code>tcpdump</code></sub></p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/compatibility.png" alt="Live Compatibility Assessment" />
+      <p align="center"><sub><strong>Compatibility Matrix</strong> — Explicit Fully Supported / Partial / Full VM classification</sub></p>
+    </td>
   </tr>
 </table>
 
-### Isolated Support Engineer Practice Lab (10 Rootless Container Incidents, SLA Timer & RCA)
-![Practice Lab](docs/screenshots/practice-lab.png)
+### Isolated 10-Incident Support Engineer Practice Lab
+Hands-on Linux troubleshooting drills inside ephemeral rootless Podman containers (`--network=none --read-only --cap-drop=all`), complete with incident tickets, SLA timer, progressive hints, live verification, and RCA report export.
+<p align="center">
+  <img src="docs/screenshots/practice-lab.png" alt="Practice Lab Incident Console" width="92%" />
+</p>
 
 ---
 
-## Key Features
+## All 21 Workspaces & Shortcuts
 
-### 1. Hybrid Genuine Linux Execution
-- **WSL 2 Lightweight Engine**: Runs real ELF64 binaries, `systemd`, `journalctl`, namespaces, cgroups, and distro package managers (`apt`, `dnf`, `pacman`, `apk`, `zypper`, `flatpak`, `snap`).
-- **Full Kernel VM Engine (QEMU + WHPX)**: Hardware-accelerated virtual machines (`-accel whpx`) with VirtIO disk/net/ballooning, temporary `-snapshot` boots, `127.0.0.1`-only NAT port forwarding, `serial` / `gtk` / `dsound` (`intel-hda`) consoles, and `qemu-img` QCOW2 creation, checking, snapshots, and compaction.
-- **Remote SSH & SFTP**: Unified launcher over Windows OpenSSH (`ssh` / `sftp`) with strict host-key verification and custom config file support.
+<details open>
+<summary><strong>Explore All 21 Built-In Workspaces</strong></summary>
 
-### 2. Terminal-First Native Workstation (21 Workspaces)
-- **Built-In ConPTY Terminal**: Launches directly into a live Linux shell (`bash -l` without blocking on pending WSL OOBE locks), supporting 16/256/TrueColor ANSI, alternate screen buffers (`vim`, `nano`, `htop`, `less`), `ResizePseudoConsole`, `Ctrl+C`/`Ctrl+D`/`Ctrl+Z`/`Tab`, scrollback search, drag-and-drop paths, split panes, and external **Pop out**.
-- **Quick Command Bar**: Run one-liner Linux commands from any diagnostic workspace and inspect exact executed commands, `stdout`, `stderr`, and exit codes.
-- **Resource Profiles & Reclamation**: One-click **Eco (512 MB)**, **Balanced (1024 MB)**, and **Custom** `.wslconfig` profiles (`autoMemoryReclaim=gradual`, `swapFile` placement, `nat`/`mirrored`), plus explicit `wsl --shutdown`, `sparse`, and VHDX compaction.
+| Category | Workspaces | Highlights |
+| :--- | :--- | :--- |
+| **Shell & Lifecycle** | `Terminal`, `Distributions`, `Resources`, `Settings` | Multi-tab/split-pane ConPTY shell, distro catalog/backup/clone/move/VHDX compact, `.wslconfig` Eco/Balanced/Custom profiles, storage folder control |
+| **Files & Code** | `Files`, `Script editor`, `Applications` | Dual-pane `ext4` + Windows browser, ScriptPad IDE (`F5`/`F9`), WSLg Wayland/X11 GUI launcher & desktop sessions |
+| **Ops, Logs & Network** | `Processes`, `Services`, `Servers`, `Packages`, `System logs`, `Network` | `ps`/`top`, `systemd` unit control & `journalctl`, `sshd`/`nginx`/`apache2` config validation + `/etc` backup, `apt`/`dnf`/`pacman`/`apk`, `ip`/`ss`/`openssl`/`tcpdump`/`nft` |
+| **Hardware, Audio & VMs** | `Hardware`, `Audio`, `Storage`, `Remote SSH`, `Virtual machine` | Separate WMI Windows vs Linux hardware inventory + `usbipd-win`, PulseAudio/ALSA/mic privacy tests, `.vhdx` mount/resize, OpenSSH/SFTP, QEMU WHPX VM + QCOW2 snapshots |
+| **Containers & Labs** | `Containers`, `Practice lab`, `Compatibility` | Live Podman/Docker inspection, 10 rootless incident drills with SLA & RCA export, live host/guest capability matrix |
 
-### 3. GUI Apps, Bidirectional Audio, Hardware & Networking
-- **WSLg GUI & Optional Desktops**: Run Wayland and X11 Linux apps (`xclock`, `mousepad`, `geany`, `firefox-esr`, `gimp`, `vlc`) as native desktop windows, plus OpenGL/Vulkan and `/dev/dxg` / `nvidia-smi` GPU inspection.
-- **PulseAudio, ALSA & Microphone**: Inspect `RDPSink`/`RDPSource`, adjust sink/mic volume and mute, run `paplay` tone and `parec` microphone loopback tests, inspect ALSA/PipeWire compatibility, and verify Windows microphone privacy permissions.
-- **Hardware & USB/IP Separation**: Separate views for physical Windows WMI hardware (CPU, GPU, displays, batteries, thermals, Wi-Fi/Ethernet) vs. guest devices (`lscpu`, `lspci`, `lsusb`, `/dev/dxg`) plus explicitly approved `usbipd-win` attachment.
-- **Network & Server Tools**: Live `ip`, `ss`, `ping`, `traceroute`/`tracepath`, `curl`, `openssl` TLS inspection, bounded `tcpdump`, `nftables`, `ip netns`, `sshd`/`nginx`/`apache2` config validation, `crontab`, and `/etc` config backups.
+</details>
 
-### 4. Storage Control & Security by Design
-- **Installation-Folder Storage**: Defaults runtime data, WSL distributions (`wsl --install --location` & `wsl --manage --move`), `swap.vhdx`, QCOW2 images, backups, and lab logs to `<install_dir>\data` (changeable anytime in **Settings -> Set storage folder**) so your `C:` drive stays clean.
-- **Security Boundaries**: Zero plaintext password storage, confirmation guards on destructive actions (typed distribution name required to unregister), SHA-512 checksum verification on Debian cloud image downloads, and rootless `--network=none --read-only --cap-drop=all` container isolation for Practice Lab drills.
+| Shortcut | Where | Action |
+| :--- | :--- | :--- |
+| `Ctrl+T` | Global | Open a new Linux shell tab in **Terminal** |
+| `Ctrl+K` | Diagnostics | Focus and select **Find workspace** filter |
+| `F5` | Diagnostics | Refresh detected WSL 2 distributions |
+| `Enter` | Quick command bar | Execute one-liner Linux command in selected distro |
+| `Ctrl+Space` / `F5` / `F9` | ScriptPad | Autocomplete / Run script / Debug with `sh -x` |
+| `Ctrl+N` / `Ctrl+O` / `Ctrl+S` | ScriptPad | New / Open / Save script (`Ctrl+F` Find, `Ctrl+H` Replace) |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["LinuxCoreX.exe<br/>Native WinForms (~35 MiB)"] -->|Direct pipes / @session.args| Core["linuxcore.exe<br/>Zero-Dep Rust Core"]
+    UI -->|CreatePseudoConsole ConPTY| Term["Built-In Multi-Tab Terminal"]
+    Core -->|WSL 2 / WSLg| WSL["Genuine Linux Distros<br/>systemd • ext4 • Wayland/X11 • PulseAudio"]
+    Core -->|QEMU + WHPX| VM["Standalone Full Linux VMs<br/>QCOW2 • VirtIO • 127.0.0.1 NAT"]
+    Core -->|Windows OpenSSH| SSH["Remote SSH & SFTP"]
+    WSL & VM -->|Default StorageRoot| Data["&lt;install_dir&gt;&#92;data<br/>wsl • vm • backups • swap.vhdx"]
+```
+
+- **Strict command & security boundaries**: Argument vectors instead of shell string interpolation, explicit confirmation with typed distro name to delete, SHA-512 verified cloud Debian image downloads, `127.0.0.1`-bound VM NAT forwarding, and zero plaintext password caching ([SECURITY.md](SECURITY.md)).
+- **No silent engine switching**: WSL 2 workloads never silently boot a QEMU VM, and physical USB/disk operations always prompt explicitly ([COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md)).
 
 ---
 
 ## Verified Benchmarks
 
-Measured on Windows 11 x64 (`10.0.26300`), AMD Ryzen 5 4600H, Debian 13.5 WSL 2 & Debian 13 nocloud QCOW2 (see [BENCHMARKS.md](BENCHMARKS.md)):
+Measured locally on Windows 11 x64 (`10.0.26300`), AMD Ryzen 5 4600H, Debian 13.5 WSL 2 & Debian 13 `nocloud` QCOW2 ([BENCHMARKS.md](BENCHMARKS.md)):
 
 | Metric | Measured Result |
-| --- | --- |
-| Workstation UI startup to input idle | **`77.25 ms`** |
+| :--- | :--- |
+| Workstation UI cold start to input idle (`LinuxCoreX.exe`) | **`77.25 ms`** |
 | Workstation UI memory (`WorkingSet` / `Private`) | **`35.17 MiB` / `23.52 MiB`** |
-| Workstation UI idle CPU (over 2 s) | **`0 s`** |
+| Workstation UI idle CPU (2 s sample) | **`0 s`** |
 | Native WSL 2 `ext4` sequential write (`fsync`) | **`686.3 MiB/s`** |
 | Native WSL 2 `ext4` sequential read | **`4168.5 MiB/s`** |
 | Loopback TCP throughput (`127.0.0.1`) | **`1832.1 MiB/s`** |
@@ -97,42 +230,31 @@ Measured on Windows 11 x64 (`10.0.26300`), AMD Ryzen 5 4600H, Debian 13.5 WSL 2 
 
 ---
 
-## Quick Start
-
-### Install via Windows Setup (Recommended)
-1. Download **`LinuxCoreX-Setup-x64.exe`** from the [Releases](https://github.com/atharv01h/LinuxCoreX/releases) page (verify checksum against `SHA256SUMS`).
-2. Run the per-user installer — choose your preferred install folder (e.g., on `D:\`). The setup wizard automatically inspects your CPU, virtualization, graphics, audio, and WSL state.
-3. Launch **LinuxCore X** from the Start Menu and start typing in the **Terminal** tab (`Ctrl+T` opens additional tabs).
-
-### Portable Mode
-1. Download **`LinuxCoreX-portable-x64.zip`**, extract anywhere, and run `LinuxCoreX.exe`.
-2. Open **Settings -> Storage locations** (or **Set storage folder**) to keep WSL distros, VM images, and backups inside that folder.
-
----
-
 ## Build From Source
 
-Requires Windows 10/11 x64, Rust MSVC (`rust-toolchain.toml`), .NET Framework 4.x (`csc.exe`), and Inno Setup 6 (for `-Installer`). Full details in [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md).
+Requires Windows 10/11 x64, Rust MSVC (`rust-toolchain.toml`), `.NET Framework 4.x` (`csc.exe`), and Inno Setup 6 (`-Installer`). Full details in [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md).
 
 ```powershell
-# Audit dependency lockfile and tracked files
+# 1. Audit zero-external-crate lockfile, licenses & tracked artifacts
 powershell -File scripts/audit.ps1
 
-# Format, lint, and run Rust unit tests
+# 2. Format, clippy (warnings denied), and Rust unit tests
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 
-# Build portable binaries, zip, Inno Setup installer, and SHA256SUMS
+# 3. Build portable zip, Inno Setup installer, and SHA256SUMS into dist/
 powershell -File scripts/build.ps1 -Installer
 
-# Run desktop smoke tests (or pass -Distro Debian -Extended for full guest integration)
+# 4. Run headless CI smoke suite (or add -Distro Debian -Extended for full guest tests)
 powershell -File scripts/test.ps1
 ```
 
 ---
 
-## License & Author
+## Project Docs & License
 
-- **Author & Creator**: **Atharv Hatwar** ([`atharv01h`](https://github.com/atharv01h))
-- **License**: [MIT License](LICENSE) — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for external tool and runtime boundaries.
+- **Architecture & Compatibility**: [ARCHITECTURE.md](ARCHITECTURE.md) • [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md) • [KNOWN_ISSUES.md](KNOWN_ISSUES.md)
+- **Changelog & Roadmap**: [CHANGELOG.md](CHANGELOG.md) • [ROADMAP.md](ROADMAP.md) • [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Author & Creator**: **Atharv Hatwar** ([`@atharv01h`](https://github.com/atharv01h))
+- **License**: Released under the [MIT License](LICENSE) — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for external tool notices.
