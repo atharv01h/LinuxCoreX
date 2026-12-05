@@ -16,6 +16,7 @@ Created by **[Atharv Hatwar](https://github.com/atharv01h)**
 
 [**Download Installer (`.exe`)**](https://github.com/atharv01h/LinuxCoreX/releases/latest) •
 [**Portable ZIP**](https://github.com/atharv01h/LinuxCoreX/releases/latest) •
+[**LinuxCore X vs. WSL**](#linuxcore-x-vs-standard-wsl) •
 [**Installation & Setup Guide**](#installation--setup-guide) •
 [**Screenshots**](#visual-tour) •
 [**21 Workspaces**](#all-21-workspaces--shortcuts) •
@@ -44,6 +45,27 @@ Most Linux desktop tools on Windows either bundle a heavy **300+ MB Chromium/Ele
 | **Built-In Terminal** | **Native Windows ConPTY** (`CreatePseudoConsole`) tabs & split panes | Bundled JS xterm + Node overhead | Separate window hopping |
 | **Storage Control** | Defaults distros, VM disks, swap & backups to **your install folder** (off `C:`) | Hardcoded in `%LocalAppData%` | Manual `.vhdx` exports/imports |
 | **Supply Chain** | **0 external Rust crates** (`Cargo.lock` = 1 package) | Hundreds of transitive npm/cargo crates | Host CLI binaries |
+
+---
+
+## LinuxCore X vs. Standard WSL
+
+> **WSL 2 is a kernel runtime engine.** **LinuxCore X is the native Windows workstation that drives WSL 2, ConPTY, and QEMU (WHPX) together** — automating what WSL leaves manual and adding full VMs, a file manager, script IDE, diagnostics, and `C:`-drive storage control in a **`~35 MiB`** desktop app.
+
+| Dimension | Standard WSL (`wsl.exe` CLI) | LinuxCore X (`LinuxCoreX.exe` + `linuxcore.exe`) |
+| :--- | :--- | :--- |
+| **Execution Engines** | WSL 2 managed kernel only *(no GRUB, custom kernels, `initramfs`, or QCOW2 snapshots)* | **Hybrid:** WSL 2 distros **+** Full **QEMU (WHPX)** Linux VMs **+** **OpenSSH / SFTP** — with zero silent engine switching |
+| **Default Storage & `C:` Bloat** | Registers `ext4.vhdx` and swap files inside `%LocalAppData%` on `C:` by default | Routes distros (`--location`), QCOW2 disks, backups & `swapFile` into **`<install_dir>\data`** (`Settings -> Set storage folder`), plus 2-click **Move distro to storage** & **Compact VHDX** |
+| **RAM & CPU Control** | Manually hand-edit `%UserProfile%\.wslconfig` INI syntax + run `wsl --shutdown` | One-click **Eco (512M)**, **Balanced (1G)** & **Custom** `.wslconfig` profiles (`autoMemoryReclaim=gradual`, custom swap path) + guided **Reclaim RAM** |
+| **Terminal Workflow** | Separate `wsl.exe` windows or external terminal tabs | **Built-in ConPTY** (`CreatePseudoConsole`) multi-tab & split-pane VT/ANSI terminal, scrollback search, drag-and-drop paths, plus **Quick command** bar on every view |
+| **Windows ↔ Linux Files** | Raw Explorer UNC path (`\\wsl.localhost\...`) or manual `wslpath` commands | **Dual-pane File Manager** (`Windows <-> Linux ext4`), visual `chmod` editor, symlink viewer, drag-and-drop, and jump-to-directory shell |
+| **Script Authoring** | Edit in `vim`/`nano` inside terminal or configure external IDE remote extensions | Built-in **ScriptPad IDE**: line numbers, syntax highlighting, `Ctrl+Space` autocomplete, env vars, `chmod +x`, **`F5` Run**, and **`F9` Debug (`sh -x`)** |
+| **System, Audio & Network Ops** | Memorize `systemctl`, `journalctl`, `ss`, `ip`, `nft`, `openssl`, `tcpdump`, `pactl`, plus separate Windows hardware queries | **Dedicated workspaces** separating physical Windows WMI hardware from guest devices (`lscpu`/`lspci`/`lsusb`/`/dev/dxg`), PulseAudio volume & mic loopback, TLS/`tcpdump` UI, `/etc` backups, and `usbipd-win` management |
+| **Compatibility Visibility** | Trial-and-error to discover GPU, audio, Wayland, or kernel-module limits | **Live Compatibility Matrix** classifying host & guest capabilities across *Fully Supported*, *Partial*, *Requires Config*, *Full VM*, and *Hardware Passthrough* |
+| **Hands-On Practice** | Build your own sandboxed test containers manually | Built-in **10-Incident Support Engineer Lab** running ephemeral offline rootless Podman containers (`--network=none --read-only --cap-drop=all`) with SLA timer, hints & RCA export |
+| **Destructive Safety** | `wsl --unregister Distro` deletes everything immediately with one Enter key | Requires **typing the exact distribution name** to delete, verifies **SHA-512** checksums on Debian VM downloads, and binds VM NAT strictly to `127.0.0.1` |
+
+**Quick rule of thumb:** Stick to raw `wsl.exe` if you only ever want one bare CLI prompt and already memorize every WSL/QEMU/Linux flag. Choose **LinuxCore X** when you want **full control over your disks, RAM, VMs, files, scripts, diagnostics, and terminal workflows** in one fast, self-contained Windows workstation.
 
 ---
 
